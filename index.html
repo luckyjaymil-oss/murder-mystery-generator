@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>剧本杀生成器 · 万圣夜谋杀谜案</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]), textarea { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #0c0a11;
+        --bg2: #12101a;
+        --panel: #181423;
+        --panel2: #1f1a2e;
+        --line: #322a47;
+        --line-soft: #262038;
+        --ink: #ede4d3;
+        --ink-dim: #b3a78f;
+        --muted: #8d8271;
+        --pumpkin: #e07b24;
+        --pumpkin-hi: #f59d3f;
+        --blood: #c03a2e;
+        --blood-deep: #8e241c;
+        --gold: #c9a84c;
+        --bone: #e8dcc3;
+        --good: #7ba05b;
+        --radius: 10px;
+        --serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
+        --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      html { color-scheme: dark; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(1100px 500px at 85% -5%, rgba(224,123,36,.10), transparent 60%),
+          radial-gradient(900px 600px at -10% 30%, rgba(90,50,120,.12), transparent 55%),
+          var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection { background: rgba(224,123,36,.45); }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 18px 90px; }
+
+      /* ---------- Hero ---------- */
+      .hero { position: relative; margin: 0 -18px; overflow: hidden; }
+      .hero img { display: block; width: 100%; height: clamp(300px, 46vw, 470px); object-fit: cover; object-position: center 38%; }
+      .hero::after {
+        content: ""; position: absolute; inset: 0;
+        background: linear-gradient(180deg, rgba(12,10,17,.18) 0%, rgba(12,10,17,.05) 40%, rgba(12,10,17,.88) 88%, var(--bg) 100%);
+      }
+      .hero-text { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; text-align: center; padding: 0 18px; }
+      .hero-text h1 {
+        font-family: var(--serif); font-weight: 900; margin: 0;
+        font-size: clamp(2rem, 6.4vw, 3.4rem); letter-spacing: .06em; color: var(--bone);
+        text-shadow: 0 2px 22px rgba(0,0,0,.85), 0 0 46px rgba(224,123,36,.35);
+      }
+      .hero-text p { margin: 6px 0 0; color: #d9cdb4; font-size: clamp(.9rem, 2.6vw, 1.02rem); text-shadow: 0 1px 10px rgba(0,0,0,.9); }
+
+      /* ---------- Generator panel ---------- */
+      .gen {
+        margin-top: 26px; background: linear-gradient(180deg, var(--panel2), var(--panel));
+        border: 1px solid var(--line); border-radius: 14px; padding: 22px 22px 18px;
+        box-shadow: 0 18px 40px rgba(0,0,0,.45);
+      }
+      .gen label { font-family: var(--serif); font-weight: 700; font-size: 1.06rem; display: block; margin-bottom: 10px; }
+      .gen-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .gen-row input[type="text"] {
+        flex: 1 1 320px; background: #0e0b16; border: 1px solid var(--line); color: var(--ink);
+        border-radius: 8px; padding: 12px 14px; font-size: 1rem; font-family: var(--sans);
+      }
+      .gen-row input[type="text"]:focus { outline: 2px solid rgba(224,123,36,.55); outline-offset: 1px; border-color: var(--pumpkin); }
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: #241c36; color: var(--ink);
+        border-radius: 8px; padding: 10px 18px; font-size: .98rem; font-family: var(--sans); font-weight: 500;
+        cursor: pointer; transition: background .15s, border-color .15s, transform .1s;
+      }
+      .btn:hover { background: #2e2447; }
+      .btn:active { transform: translateY(1px); }
+      .btn-primary { background: linear-gradient(180deg, #ef8f31, #cf6c14); border-color: #a5540d; color: #1d1005; font-weight: 700; }
+      .btn-primary:hover { background: linear-gradient(180deg, #f79d42, #dd771b); }
+      .btn-blood { background: linear-gradient(180deg, #b23a2e, #8e241c); border-color: #6d1a13; color: #ffe9e2; font-weight: 700; }
+      .btn-blood:hover { background: linear-gradient(180deg, #c2453a, #9c2a20); }
+      .btn-ghost { background: transparent; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .chip {
+        border: 1px solid var(--line-soft); background: #141020; color: var(--ink-dim);
+        border-radius: 999px; padding: 7px 13px; font-size: .86rem; cursor: pointer; min-height: 2.25rem;
+      }
+      .chip:hover { border-color: var(--pumpkin); color: var(--ink); }
+      .join-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line-soft); align-items: center; }
+      .join-row span { color: var(--muted); font-size: .9rem; }
+      .join-row input { width: 170px; background: #0e0b16; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 10px 12px; font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; }
+
+      /* ---------- Sections ---------- */
+      section.block { margin-top: 46px; }
+      .sec-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--line-soft); padding-bottom: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+      .sec-head h2 { font-family: var(--serif); font-weight: 900; font-size: 1.45rem; margin: 0; letter-spacing: .04em; }
+      .sec-head .hint { color: var(--muted); font-size: .88rem; }
+      .sec-head .roman { font-family: var(--serif); color: var(--pumpkin); font-weight: 700; font-size: 1rem; border: 1px solid rgba(224,123,36,.5); border-radius: 50%; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; flex: none; align-self: center; }
+
+      .case-title { text-align: center; margin: 40px 0 6px; }
+      .case-title .over { color: var(--pumpkin); letter-spacing: .5em; font-size: .8rem; text-indent: .5em; }
+      .case-title h2 { font-family: var(--serif); font-weight: 900; font-size: clamp(1.7rem, 5vw, 2.5rem); margin: 6px 0 4px; }
+      .case-title .meta { color: var(--ink-dim); font-size: .95rem; }
+      .prologue {
+        background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius);
+        padding: 20px 22px; font-family: var(--serif); font-size: 1.02rem; line-height: 1.95; color: #e6dcc8;
+        max-width: 820px; margin: 18px auto 0;
+      }
+      .prologue p { margin: 0 0 12px; } .prologue p:last-child { margin-bottom: 0; }
+
+      /* ---------- Character cards ---------- */
+      .chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+      .char {
+        background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 18px; position: relative; overflow: hidden;
+      }
+      .char::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: .55; }
+      .char.mine { border-color: var(--pumpkin); box-shadow: 0 0 0 1px var(--pumpkin), 0 10px 26px rgba(0,0,0,.4); }
+      .char-top { display: flex; gap: 14px; align-items: center; }
+      .avatar {
+        width: 58px; height: 58px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        font-family: var(--serif); font-weight: 900; font-size: 1.35rem; color: #14100a;
+        border: 2px solid rgba(0,0,0,.35);
+      }
+      .char h3 { margin: 0; font-family: var(--serif); font-size: 1.18rem; font-weight: 700; }
+      .char .role { color: var(--pumpkin-hi); font-size: .88rem; margin-top: 1px; }
+      .char .rel { color: var(--muted); font-size: .84rem; }
+      .char dl { margin: 13px 0 0; display: grid; gap: 7px; font-size: .92rem; }
+      .char dt { color: var(--muted); font-size: .8rem; letter-spacing: .08em; }
+      .char dd { margin: 0; color: var(--ink); }
+      .char .secret-box { margin-top: 12px; border-top: 1px dashed var(--line-soft); padding-top: 12px; display: none; }
+      .char .secret-box.open { display: block; }
+      .char .secret-box .s-label { color: var(--blood); font-size: .8rem; letter-spacing: .14em; font-weight: 700; }
+      .char .task { color: var(--gold); }
+      .char-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn-small { padding: 7px 12px; font-size: .86rem; min-height: 2.25rem; }
+      .victim-banner {
+        border: 1px solid rgba(192,58,46,.55); background: linear-gradient(180deg, rgba(142,36,28,.16), rgba(142,36,28,.05));
+        border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+      }
+      .victim-banner .skull { flex: none; width: 44px; height: 44px; color: #e8b4ac; }
+      .victim-banner h3 { margin: 0; font-family: var(--serif); font-size: 1.1rem; }
+      .victim-banner p { margin: 2px 0 0; color: var(--ink-dim); font-size: .92rem; }
+
+      /* ---------- Tarot spread ---------- */
+      .spread { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 14px; }
+      .tcard { perspective: 900px; height: 248px; cursor: pointer; background: none; border: none; padding: 0; width: 100%; text-align: left; font-family: inherit; }
+      .tcard-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.2,.7,.3,1); }
+      .tcard.flipped .tcard-inner { transform: rotateY(180deg); }
+      .tface {
+        position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+        border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+      }
+      .tback {
+        background:
+          radial-gradient(circle at 50% 38%, rgba(201,168,76,.22), transparent 46%),
+          repeating-linear-gradient(45deg, #1c1530 0 10px, #191227 10px 20px);
+        border: 1px solid var(--gold); box-shadow: inset 0 0 0 5px #141020, inset 0 0 0 6px rgba(201,168,76,.6);
+        align-items: center; justify-content: center; color: var(--gold);
+      }
+      .tback .moon { width: 52px; height: 52px; }
+      .tback .pos { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: .78rem; letter-spacing: .3em; color: #a68d45; text-indent: .3em; }
+      .tfront { background: linear-gradient(180deg, #241b38, #171126); border: 1px solid var(--line); transform: rotateY(180deg); padding: 13px 13px 11px; }
+      .tfront .arcana { font-family: var(--serif); color: var(--gold); font-weight: 700; font-size: .95rem; display: flex; justify-content: space-between; align-items: baseline; }
+      .tfront .arcana .no { color: var(--muted); font-size: .78rem; font-family: var(--sans); }
+      .tfront h4 { margin: 7px 0 5px; font-family: var(--serif); font-size: 1rem; line-height: 1.4; }
+      .tfront p { margin: 0; font-size: .83rem; line-height: 1.6; color: var(--ink-dim); overflow: hidden; }
+      .tfront .tag { margin-top: auto; font-size: .72rem; letter-spacing: .1em; padding: 3px 8px; border-radius: 999px; align-self: flex-start; border: 1px solid var(--line); color: var(--muted); }
+      .tfront .tag.key { border-color: rgba(224,123,36,.7); color: var(--pumpkin-hi); }
+      .clue-progress { color: var(--ink-dim); font-size: .92rem; margin-top: 14px; }
+      .clue-progress b { color: var(--pumpkin-hi); }
+
+      /* ---------- Storyboard ---------- */
+      .board-frame { background: #0a0810; border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: inset 0 0 60px rgba(0,0,0,.6); }
+      canvas#board { display: block; width: 100%; height: auto; border-radius: 6px; cursor: pointer; }
+      .scene-caption { margin-top: 14px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 16px 20px; min-height: 96px; }
+      .scene-caption h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 1.08rem; }
+      .scene-caption h3 .time { color: var(--pumpkin-hi); font-size: .9rem; margin-left: 8px; font-family: var(--sans); font-weight: 500; }
+      .scene-caption p { margin: 0; color: var(--ink-dim); font-family: var(--serif); line-height: 1.9; }
+
+      /* ---------- Deduction ---------- */
+      .deduct { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      @media (max-width: 760px) { .deduct { grid-template-columns: 1fr; } }
+      .panel { background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 18px 20px; }
+      .panel h3 { margin: 0 0 12px; font-family: var(--serif); font-size: 1.05rem; }
+      .suspects { display: grid; gap: 8px; }
+      .suspect-btn {
+        display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+        background: #120e1d; border: 1px solid var(--line-soft); color: var(--ink);
+        border-radius: 8px; padding: 10px 13px; cursor: pointer; font-size: .95rem; font-family: var(--sans);
+      }
+      .suspect-btn .dot { width: 13px; height: 13px; border-radius: 50%; flex: none; }
+      .suspect-btn small { color: var(--muted); margin-left: auto; }
+      .suspect-btn.sel { border-color: var(--blood); background: rgba(142,36,28,.14); box-shadow: 0 0 0 1px var(--blood); }
+      textarea#notes { width: 100%; min-height: 128px; background: #0e0b16; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); padding: 11px 13px; font-family: var(--sans); font-size: .95rem; line-height: 1.6; resize: vertical; }
+      .verdict { margin-top: 16px; border-radius: var(--radius); padding: 16px 20px; display: none; font-size: .98rem; }
+      .verdict.show { display: block; }
+      .verdict.wrong { border: 1px solid rgba(192,58,46,.6); background: rgba(142,36,28,.12); }
+      .verdict.right { border: 1px solid rgba(224,123,36,.7); background: rgba(224,123,36,.1); }
+      .accuse-row { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .accuse-row .warn { color: var(--muted); font-size: .88rem; }
+
+      /* ---------- Truth ---------- */
+      .truth-locked { text-align: center; padding: 34px 20px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); }
+      .truth-body { display: none; }
+      .truth-body.open { display: block; }
+      .truth-hero { border: 1px solid rgba(192,58,46,.6); background: linear-gradient(180deg, rgba(142,36,28,.18), rgba(142,36,28,.04)); border-radius: var(--radius); padding: 20px 22px; }
+      .truth-hero h3 { margin: 0; font-family: var(--serif); font-size: 1.3rem; }
+      .truth-hero h3 .who { color: #ff9a8a; }
+      .truth-hero p { margin: 8px 0 0; color: var(--ink-dim); }
+      .timeline { margin: 20px 0 0; padding: 0; list-style: none; }
+      .timeline li { position: relative; padding: 0 0 18px 30px; border-left: 2px solid var(--line); margin-left: 8px; }
+      .timeline li:last-child { padding-bottom: 2px; }
+      .timeline li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--pumpkin); }
+      .timeline .t { color: var(--pumpkin-hi); font-weight: 700; font-size: .9rem; }
+      .timeline .d { color: var(--ink-dim); margin-top: 2px; }
+      .evidence-list { margin: 14px 0 0; padding-left: 20px; color: var(--ink-dim); }
+      .evidence-list li { margin-bottom: 7px; }
+      .evidence-list b { color: var(--ink); }
+      .rating { text-align: center; font-family: var(--serif); margin-top: 20px; }
+      .rating .grade { font-size: 2.6rem; font-weight: 900; color: var(--gold); line-height: 1; }
+      .rating p { color: var(--ink-dim); margin: 6px 0 0; }
+
+      /* ---------- Share ---------- */
+      .share { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 20px 22px; }
+      .qr-box { background: #f3ecd9; padding: 10px; border-radius: 8px; flex: none; line-height: 0; }
+      .qr-box canvas { width: 148px; height: 148px; }
+      .share .code { font-family: var(--serif); font-size: 1.9rem; font-weight: 900; letter-spacing: .22em; color: var(--gold); }
+      .share p { color: var(--ink-dim); margin: 6px 0 12px; max-width: 460px; font-size: .93rem; }
+      .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: #241a10; border: 1px solid var(--pumpkin); color: var(--ink); padding: 10px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 50; font-size: .92rem; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      footer { margin-top: 60px; text-align: center; color: var(--muted); font-size: .84rem; }
+      .hidden { display: none !important; }
+      @media (max-width: 560px) {
+        .tcard { height: 232px; }
+        .spread { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+        .gen { padding: 18px 16px 14px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <img src="assets/mansion.webp" alt="万圣节之夜，山丘上的哥特古堡亮着灯，南瓜灯沿小径排开，满月高悬" />
+        <div class="hero-text">
+          <h1>万圣夜 · 剧本杀生成器</h1>
+          <p>输入一句话，生成一整局可以真正玩起来的谋杀谜案</p>
+        </div>
+      </header>
+
+      <div class="gen" id="genPanel">
+        <label for="promptInput">今晚的故事，从哪句话开始？</label>
+        <div class="gen-row">
+          <input type="text" id="promptInput" maxlength="60" placeholder="例如：万圣节化装舞会上，古堡主人死在了自己的书房里" />
+          <button class="btn btn-primary" id="genBtn" type="button">生成这一局</button>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="join-row">
+          <span>朋友给了你邀请码？</span>
+          <input type="text" id="joinInput" maxlength="10" placeholder="输入邀请码" autocomplete="off" />
+          <button class="btn" id="joinBtn" type="button">加入这一局</button>
+        </div>
+      </div>
+
+      <main id="game" class="hidden">
+        <div class="case-title">
+          <div class="over">今 夜 案 卷</div>
+          <h2 id="caseTitle"></h2>
+          <div class="meta" id="caseMeta"></div>
+        </div>
+        <div class="prologue" id="prologue"></div>
+
+        <section class="block" id="secChars">
+          <div class="sec-head">
+            <span class="roman">I</span><h2>人物</h2>
+            <span class="hint">先抽取你的角色，再点开「我的剧本」看秘密——别让旁人看见。</span>
+          </div>
+          <div class="victim-banner" id="victimBanner"></div>
+          <div style="margin-bottom:16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button class="btn" id="drawBtn" type="button">随机抽取我的角色</button>
+            <span id="drawInfo" style="color:var(--muted); font-size:.9rem;">还没抽取角色——主持人也可以不抽，全程旁观推理。</span>
+          </div>
+          <div class="chars" id="chars"></div>
+        </section>
+
+        <section class="block" id="secTarot">
+          <div class="sec-head">
+            <span class="roman">II</span><h2>塔罗牌阵 · 线索</h2>
+            <span class="hint">点一张牌翻开它。牌阵会把散落的证词与物证一一摆到你面前。</span>
+          </div>
+          <div class="spread" id="spread"></div>
+          <div class="clue-progress" id="clueProgress"></div>
+        </section>
+
+        <section class="block" id="secBoard">
+          <div class="sec-head">
+            <span class="roman">III</span><h2>画布故事板</h2>
+            <span class="hint">案发当晚的六幕分镜。点任意一格，看那一幕的旁白。</span>
+          </div>
+          <div class="board-frame"><canvas id="board" width="1040" height="360" aria-label="分镜故事板画布"></canvas></div>
+          <div class="scene-caption" id="sceneCaption"></div>
+        </section>
+
+        <section class="block" id="secDeduct">
+          <div class="sec-head">
+            <span class="roman">IV</span><h2>推理与指认</h2>
+            <span class="hint">把线索对上人。指认错了可以改口，但评级会下降。</span>
+          </div>
+          <div class="deduct">
+            <div class="panel">
+              <h3>谁是凶手？</h3>
+              <div class="suspects" id="suspects"></div>
+            </div>
+            <div class="panel">
+              <h3>推理笔记</h3>
+              <textarea id="notes" placeholder="把你的推理写在这里：谁在撒谎、哪条线索对不上、凶器去了哪里……（只留在本页，不会上传）"></textarea>
+              <div class="accuse-row">
+                <button class="btn btn-blood" id="accuseBtn" type="button">当众指认</button>
+                <span class="warn" id="attemptInfo"></span>
+              </div>
+              <div class="verdict" id="verdict"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" id="secTruth">
+          <div class="sec-head">
+            <span class="roman">V</span><h2>真相</h2>
+            <span class="hint">指认成功后自动揭晓；也可以由主持人直接揭开——但那样就没有评级了。</span>
+          </div>
+          <div class="truth-locked" id="truthLocked">
+            <p style="margin:0 0 14px;">真相还锁在钟楼的暗格里。</p>
+            <button class="btn btn-ghost" id="revealBtn" type="button">由主持人直接揭晓真相</button>
+          </div>
+          <div class="truth-body" id="truthBody"></div>
+        </section>
+
+        <section class="block" id="secShare">
+          <div class="sec-head">
+            <span class="roman">VI</span><h2>邀朋友一起玩</h2>
+            <span class="hint">同一邀请码生成的就是同一局：同样的角色、同样的凶手、同样的线索。</span>
+          </div>
+          <div class="share">
+            <div class="qr-box"><canvas id="qrCanvas" width="296" height="296" aria-label="邀请码二维码"></canvas></div>
+            <div>
+              <div style="color:var(--muted); font-size:.85rem; letter-spacing:.2em;">本 局 邀 请 码</div>
+              <div class="code" id="shareCode"></div>
+              <p>朋友扫码得到邀请码，或直接把码发给他们；在本页顶部的「加入这一局」里输入，就能进入和你一模一样的一局，各自抽角色开玩。</p>
+              <button class="btn" id="copyBtn" type="button">复制邀请码</button>
+              <button class="btn btn-ghost" id="againBtn" type="button">换一句话，再开一局</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer>万圣夜剧本杀生成器 · 第一版 — 每一局都由你的那句话现场生成，凶手只有一个，真相也只有一个。</footer>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+    "use strict";
+    /* =============== 工具：种子随机（同一邀请码 = 同一局） =============== */
+    function hashStr(s) {
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0) * 4294967296 + (h1 >>> 0);
+    }
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function makeRng(seedNum) {
+      const next = mulberry32(seedNum >>> 0);
+      return {
+        f: next,
+        int: (n) => Math.floor(next() * n),
+        pick: (arr) => arr[Math.floor(next() * arr.length)],
+        shuffle: (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+        chance: (p) => next() < p
+      };
+    }
+    const $ = (id) => document.getElementById(id);
+    function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    let toastTimer = null;
+    function toast(msg) {
+      const t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    /* =============== 词库 =============== */
+    const SURNAMES = ["沈", "顾", "陆", "苏", "裴", "霍", "江", "温", "白", "程", "傅", "莫", "秦", "叶", "唐", "宋", "林", "许", "韩", "萧"];
+    const GIVEN_F = ["晚棠", "清晏", "知遥", "曼青", "若曦", "静姝", "明珠", "采薇", "南乔", "雪霏", "婉宁", "书瑶"];
+    const GIVEN_M = ["景行", "怀瑾", "之远", "慕白", "长庚", "砚秋", "临川", "鹤年", "松筠", "既白", "云深", "归尘"];
+    const ITEMS = [
+      { name: "一枚刻着鸢尾花的银戒指", trait: "银戒指" },
+      { name: "一串从不离手的乌木念珠", trait: "乌木念珠" },
+      { name: "一只黄铜壳怀表", trait: "黄铜怀表" },
+      { name: "一条墨绿色丝绒发带", trait: "墨绿发带" },
+      { name: "一副金丝边眼镜", trait: "金丝眼镜" },
+      { name: "一枚黑曜石袖扣", trait: "黑曜石袖扣" },
+      { name: "一支羽毛蘸水笔", trait: "羽毛笔" },
+      { name: "一块绣着姓名首字母的手帕", trait: "绣字手帕" }
+    ];
+    const HABITS = ["习惯用左手写字", "紧张时总会摸自己的耳垂", "说话前先清一清嗓子", "走路时右脚略拖", "总爱把杯子转半圈再喝", "随身带一盒薄荷糖"];
+    const SCENES_LIB = [
+      {
+        id: "castle", kw: ["古堡", "城堡", "庄园", "别墅", "宅", "舞会", "晚宴", "庄园主"],
+        place: "黑鸦古堡", settingName: "山巅古堡",
+        rooms: ["书房", "宴会厅", "酒窖", "钟楼", "温室花房", "藏品室", "二楼走廊"],
+        victimRoles: ["古堡主人", "庄园继承人", "收藏大家"],
+        roles: ["老管家", "家庭医生", "私人秘书", "远房侄女", "生意合伙人", "当红画家", "占卜师", "厨师长", "律师", "园丁"],
+        weapons: [
+          { name: "一柄沉重的黄铜烛台", method: "钝器击打后脑" },
+          { name: "壁炉边的铸铁火钳", method: "钝器击打后脑" },
+          { name: "藏品室的骑士短剑", method: "利刃刺入胸口" },
+          { name: "一杯掺了乌头碱的红酒", method: "毒杀——乌头碱中毒" },
+          { name: "书房的丝绒窗帘绳", method: "勒杀" }
+        ],
+        icons: ["castle", "candle", "key", "crow", "book", "moon"]
+      },
+      {
+        id: "train", kw: ["列车", "火车", "车厢", "站台", "旅行"],
+        place: "午夜特快「南瓜号」", settingName: "午夜列车",
+        rooms: ["三号包厢", "餐车", "行李车厢", "车尾瞭望台", "乘务员休息室", "锅炉间通道"],
+        victimRoles: ["珠宝商", "铁路大亨", "著名魔术师"],
+        roles: ["列车长", "餐车厨师", "神秘女乘客", "私家侦探", "乘务员", "落魄贵族", "记者", "魔术师助手", "行李员", "医生"],
+        weapons: [
+          { name: "餐车的银质餐刀", method: "利刃刺入胸口" },
+          { name: "一根行李捆扎绳", method: "勒杀" },
+          { name: "掺了安眠药剂的热可可", method: "毒杀——药物过量" },
+          { name: "行李车厢的扳手", method: "钝器击打后脑" },
+          { name: "受害人自己的左轮手枪", method: "枪击" }
+        ],
+        icons: ["moon", "key", "candle", "letter", "crow", "mask"]
+      },
+      {
+        id: "theatre", kw: ["剧院", "剧场", "舞台", "戏剧", "歌剧", "演员", "演出"],
+        place: "落幕大剧院", settingName: "老剧院",
+        rooms: ["化妆间", "舞台侧幕", "道具间", "二楼包厢", "地下室布景仓", "售票大厅"],
+        victimRoles: ["剧院老板", "当红女主角", "著名导演"],
+        roles: ["男主角", "道具师", "灯光师", "替补演员", "剧评人", "化妆师", "投资人", "老门房", "编剧", "领座员"],
+        weapons: [
+          { name: "道具间的真品骑士剑", method: "利刃刺入胸口" },
+          { name: "舞台幕布的粗麻绳", method: "勒杀" },
+          { name: "化妆台上掺毒的唇膏", method: "毒杀——经皮肤吸收的毒物" },
+          { name: "坠落的沙袋配重", method: "高空坠物砸击" },
+          { name: "包厢里的黄铜烛台", method: "钝器击打后脑" }
+        ],
+        icons: ["mask", "candle", "letter", "moon", "key", "crow"]
+      },
+      {
+        id: "school", kw: ["学校", "学院", "学园", "图书馆", "毕业", "同学"],
+        place: "乌有学院", settingName: "废弃学院",
+        rooms: ["旧图书馆", "化学实验室", "礼堂", "天文台", "地下室档案室", "钟楼"],
+        victimRoles: ["老校长", "藏书馆馆长", "天文学教授"],
+        roles: ["年轻教师", "校友会长", "图书管理员", "实验室助手", "校医", "返校的毕业生", "清洁工", "保安", "实习记者", "食堂大厨"],
+        weapons: [
+          { name: "化学实验室的氰化物试剂瓶", method: "毒杀——氰化物中毒" },
+          { name: "图书馆的铜质镇纸", method: "钝器击打后脑" },
+          { name: "天文台的望远镜配重块", method: "钝器击打后脑" },
+          { name: "礼堂幕布绳", method: "勒杀" },
+          { name: "档案室的裁纸刀", method: "利刃刺入胸口" }
+        ],
+        icons: ["book", "moon", "key", "candle", "crow", "letter"]
+      },
+      {
+        id: "island", kw: ["海岛", "孤岛", "海边", "灯塔", "邮轮", "船"],
+        place: "雾屿灯塔别墅", settingName: "孤岛别墅",
+        rooms: ["灯塔顶层", "餐厅", "船坞", "地下室酒窖", "悬崖步道", "书房"],
+        victimRoles: ["别墅主人", "退休船长", "海洋学家"],
+        roles: ["灯塔看守", "船员", "厨师", "画家", "医生", "管家", "渔民", "作家", "潜水教练", "女仆"],
+        weapons: [
+          { name: "船坞的鱼叉", method: "利刃刺入胸口" },
+          { name: "一瓶掺了毒的朗姆酒", method: "毒杀——中毒身亡" },
+          { name: "缆绳", method: "勒杀" },
+          { name: "灯塔的黄铜油灯", method: "钝器击打后脑" },
+          { name: "悬崖边松动的栏杆", method: "推落悬崖" }
+        ],
+        icons: ["moon", "crow", "key", "candle", "letter", "mask"]
+      }
+    ];
+    const MOTIVES = [
+      { key: "inherit", text: "遗产与继承权之争", detail: "死者生前改动了遗嘱/财产安排，凶手将因此一无所有——或者，杀了死者，旧安排就会生效。" },
+      { key: "secret", text: "一个不能见光的秘密", detail: "死者握着凶手多年前的一桩丑事，并以此要挟多年。这一夜，凶手决定让秘密和人一起沉下去。" },
+      { key: "debt", text: "巨额债务", detail: "凶手欠下死者一大笔钱，催逼越来越紧；死者一死，借据也就没人再提了。" },
+      { key: "love", text: "因爱生恨", detail: "多年的感情被死者玩弄于股掌之间，求而不得的恨意在这一夜烧到了尽头。" },
+      { key: "revenge", text: "积压多年的复仇", detail: "很多年前，死者毁掉了凶手最珍视的人/事。凶手等这一天，等了太久了。" },
+      { key: "career", text: "前途与名声", detail: "死者手里握着能毁掉凶手事业的证据，又恰好准备在今晚之后公开它。" }
+    ];
+    const RED_HERRINGS = [
+      (c, v) => `有人听见${c.name}在傍晚和${v.name}大吵了一架，摔门而去。`,
+      (c, v) => `${c.name}的房间里搜出一封没寄出的信，字里行间全是怨气。`,
+      (c, v) => `案发前，${c.name}鬼鬼祟祟地在${v.name}的房门外站了好一会儿。`,
+      (c, v) => `${c.name}欠${v.name}一笔钱，这件事在座的人都知道。`,
+      (c, v) => `有人看见${c.name}在晚宴后独自往案发方向去过。`,
+      (c, v) => `${c.name}的鞋底沾着泥——但今晚下过雨，人人都沾了泥。`
+    ];
+    const INNOCENT_PROOF = [
+      (c, t) => `晚宴的合影上，${t}整点时${c.name}正站在人群正中，离案发地最远。`,
+      (c, t) => `门房的登记簿记得清清楚楚：${t}，${c.name}正在大门口替客人叫车。`,
+      (c, t) => `有三位客人同时作证：${t}前后，${c.name}一直在牌桌边没有离开。`,
+      (c, t) => `走廊的挂钟旁留着${c.name}的签名留言，时间是${t}，字迹从容，不像刚行过凶。`
+    ];
+    const ARCANA = ["愚者", "魔术师", "女祭司", "皇后", "皇帝", "教皇", "恋人", "战车", "力量", "隐士", "命运之轮", "正义", "倒吊人", "死神", "节制", "恶魔", "高塔", "星星", "月亮", "太阳", "审判", "世界"];
+    const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
+    const POSITIONS = ["过去", "现在", "阻碍", "助力", "暗处", "转折", "证言", "物证", "动机", "结局"];
+    const AVATAR_COLORS = ["#c96f2e", "#7ba05b", "#5b7fa6", "#a65b7d", "#8a6db8", "#4f9a94", "#b8a24a", "#96684a"];
+    const TIMES = ["21:10", "21:40", "22:05", "22:30", "23:00", "23:25"];
+    const EXAMPLES = [
+      "万圣节化装舞会上，古堡主人死在了自己的书房里",
+      "午夜列车的餐车里，珠宝商再也没有醒来",
+      "老剧院首演之夜，女主角倒在了化妆间",
+      "毕业十年同学会，校长死在了旧图书馆",
+      "暴风雨的孤岛上，灯塔别墅的主人不见了"
+    ];
+
+    /* =============== 生成一局 =============== */
+    function pickScene(prompt, rng) {
+      for (const s of SCENES_LIB) if (s.kw.some((k) => prompt.includes(k))) return s;
+      return rng.pick(SCENES_LIB);
+    }
+    function sceneIdxForPrompt(prompt) {
+      for (let i = 0; i < SCENES_LIB.length; i++) if (SCENES_LIB[i].kw.some((k) => prompt.includes(k))) return i;
+      return Math.floor(Math.random() * SCENES_LIB.length);
+    }
+    function generateGame(code, prompt) {
+      const seedNum = Math.floor(hashStr("case::" + code) % 2147483646) + 1;
+      const rng = makeRng(seedNum);
+      /* 场景与案发房间由邀请码第 5、6 位决定：创建者和加入者必然走进同一局；
+         创建时若那句话点名了某个房间，就把它编进邀请码，全案卷以它为准 */
+      const dScene = code.length >= 6 ? parseInt(code.charAt(4), 10) : NaN;
+      const dRoom = code.length >= 6 ? parseInt(code.charAt(5), 10) : NaN;
+      let lib, crimeRoom;
+      if (dScene >= 0 && dScene < SCENES_LIB.length) {
+        lib = SCENES_LIB[dScene];
+        crimeRoom = (dRoom >= 0 && dRoom < lib.rooms.length) ? lib.rooms[dRoom] : null;
+      } else {
+        lib = pickScene(prompt || "", rng);
+        crimeRoom = null;
+      }
+      const nChars = rng.chance(0.5) ? 6 : 5;
+      const surnames = rng.shuffle(SURNAMES);
+      const rolesPool = rng.shuffle(lib.roles);
+      const items = rng.shuffle(ITEMS);
+      const habits = rng.shuffle(HABITS);
+      const colors = rng.shuffle(AVATAR_COLORS);
+
+      const victim = {
+        name: surnames[0] + rng.pick(rng.chance(0.5) ? GIVEN_M : GIVEN_F),
+        role: rng.pick(lib.victimRoles)
+      };
+      const chars = [];
+      for (let i = 0; i < nChars; i++) {
+        const female = rng.chance(0.5);
+        chars.push({
+          id: i,
+          name: surnames[i + 1] + rng.pick(female ? GIVEN_F : GIVEN_M),
+          role: rolesPool[i],
+          rel: rng.pick(["是死者的旧识", "与死者有生意往来", "受死者之邀而来", "在死者手下做事多年", "与死者沾亲带故", "第一次登门拜访死者"]),
+          item: items[i], habit: habits[i], color: colors[i],
+          motive: null, secret: "", task: ""
+        });
+      }
+      const killerIdx = rng.int(nChars);
+      const killer = chars[killerIdx];
+      const motive = rng.pick(MOTIVES);
+      killer.motive = motive;
+      const others = chars.filter((c) => c.id !== killerIdx);
+      others.forEach((c) => { c.motive = rng.pick(MOTIVES.filter((m) => m.key !== motive.key)); });
+
+      const weapon = rng.pick(lib.weapons);
+      if (!crimeRoom) crimeRoom = rng.pick(lib.rooms);
+      const crimeTime = rng.pick(TIMES.slice(2, 5));
+      const discoverTime = "23:50";
+      const killerAlibiRoom = rng.pick(lib.rooms.filter((r) => r !== crimeRoom));
+      const witness = rng.pick(others);
+
+      chars.forEach((c) => {
+        if (c.id === killerIdx) {
+          c.secret = `你和死者之间，藏着「${motive.text}」的纠葛。${motive.detail}今晚你原本只想再谈一次——但谈判破裂后发生的事，你绝不能让任何人知道。你的随身物品${c.item.name}，似乎不见了。`;
+          c.task = "隐藏你与死者的真正纠葛；被盘问时，把话题引向别人的动机。";
+          c.alibi = `声称案发时一直在${killerAlibiRoom}，没有离开过。`;
+        } else {
+          const small = rng.pick([
+            `你偷偷拿走了死者的一件小物件想留作纪念，和命案无关，但说出来很难堪。`,
+            `你今晚撒了一个小谎：你其实偷听到了死者的一通电话，只听见「别再逼我」几个字。`,
+            `你欠着一笔赌债，今晚来赴宴其实是想向死者借钱——还没开口，他就出事了。`,
+            `你和另一位客人之间有点见不得光的关系，案发时你们正好在一起，这反而成了彼此的证明。`,
+            `你多年前做过一件对不起死者的事，一直想找机会道歉，却再也没有机会了。`
+          ]);
+          c.secret = small;
+          c.task = "说出你知道的，但护住自己的小秘密；留意谁的说法前后对不上。";
+          c.alibi = `声称案发时在${rng.pick(lib.rooms.filter((r) => r !== crimeRoom))}，有人可以作证。`;
+        }
+      });
+
+      /* --- 线索：3 条关键 + 每位非凶手嫌疑人烟雾/清白 + 氛围 --- */
+      const clues = [];
+      clues.push({
+        title: "凶器上的痕迹", key: true,
+        text: `${crimeRoom}里发现了${weapon.name}——正是致命的凶器。仔细看，凶器上留着一处新鲜的擦痕，旁边还落着一点不属于死者的东西：和「${killer.item.trait}」有关。`
+      });
+      clues.push({
+        title: "不该出现的随身物", key: true,
+        text: `尸体旁的地毯上，躺着${killer.item.name}。在场的人都知道，这件东西的主人从不让它离身——它怎么会在案发现场？`
+      });
+      clues.push({
+        title: "对不上的时间", key: true,
+        text: `${witness.name}回忆：${crimeTime}左右，${killer.name}根本不在${killerAlibiRoom}——那段时间那里空无一人。${killer.name}的说法，漏了风。`
+      });
+      const herringPool = rng.shuffle(RED_HERRINGS);
+      const proofPool = rng.shuffle(INNOCENT_PROOF);
+      others.forEach((c, i) => {
+        if (i < 2) clues.push({ title: `${c.name}的嫌疑`, key: false, text: herringPool[i % herringPool.length](c, victim) });
+        else clues.push({ title: `${c.name}的清白`, key: false, text: proofPool[(i - 2) % proofPool.length](c, crimeTime) });
+      });
+      clues.push({
+        title: "死者最后的字迹", key: false,
+        text: `死者的记事本最后一页写着：「今晚之后，一切都该了结了。」字迹平静，不像预感到危险，倒像下定了某种决心。`
+      });
+      clues.push({
+        title: "被调包的饮品", key: false,
+        text: `晚宴上死者的杯子被人换过位置，杯沿的口红印/指纹对不上——但这更像一场恶作剧留下的混乱，未必与命案有关。`
+      });
+      const shuffledClues = rng.shuffle(clues).map((c, i) => ({ ...c, arcana: ARCANA[(seedNum + i * 3) % ARCANA.length], arcanaNo: ROMAN[(seedNum + i * 3) % ROMAN.length], pos: POSITIONS[i % POSITIONS.length] }));
+
+      /* --- 分镜六幕 --- */
+      const acts = [
+        { icon: lib.icons[0], time: "20:30", title: "第一幕 · 南瓜灯点亮", text: `万圣节之夜，${lib.place}的南瓜灯一盏盏亮起。受邀的客人们陆续抵达，有人带着礼物，有人带着心事。死者${victim.name}——今晚的主人——笑着迎接每一位客人，谁也看不出，这场聚会早已被暗流包围。` },
+        { icon: lib.icons[1], time: "21:15", title: "第二幕 · 晚宴与暗涌", text: `晚宴上觥筹交错。${chars[0].name}与${victim.name}言语间闪过一丝不快；${chars[1].name}借着酒意说漏了嘴，又慌忙把话咽了回去。烛光摇晃，每个人的影子都比本人更诚实。` },
+        { icon: lib.icons[2], time: crimeTime, title: "第三幕 · 钟声与寂静", text: `${crimeTime}，${crimeRoom}方向传来一声闷响，随即归于寂静。有人抬头看了一眼，又继续低头切盘子里的南瓜派——后来回想起来，那声闷响，是这一夜最昂贵的声音。` },
+        { icon: lib.icons[3], time: discoverTime, title: "第四幕 · 发现", text: `${discoverTime}，${witness.name}推开${crimeRoom}的门——${victim.name}倒在地上，已经没了呼吸。尖叫声划破夜空，南瓜灯的火苗齐齐抖了一下。` },
+        { icon: lib.icons[4], time: "00:20", title: "第五幕 · 搜查", text: `大门落锁，谁也不能离开。客人们围坐在烛光里互相打量：凶器、时间、随身物品……碎片被一张张摆上桌，像一副等待翻开的塔罗牌阵。` },
+        { icon: lib.icons[5], time: "01:00", title: "第六幕 · 指认时刻", text: `天快亮了。所有人看向你——说出那个名字，说出你的理由。说对了，真相大白；说错了，凶手将混在人群里，走进下一个万圣节。` }
+      ];
+
+      const timeline = [
+        { t: "20:30", d: `客人们抵达${lib.place}，晚宴开始。${killer.name}把${killer.item.name}带在身上，如往常一样。` },
+        { t: "21:15", d: `${killer.name}与${victim.name}借故离席，在${crimeRoom}谈判——关于「${motive.text}」。谈判破裂。` },
+        { t: crimeTime, d: `${killer.name}用${weapon.name}行凶（${weapon.method}），慌乱中把${killer.item.name}遗落在了尸体旁。` },
+        { t: crimeTime + " 之后", d: `${killer.name}回到人群中，编造了「一直在${killerAlibiRoom}」的说法——但${witness.name}的证词戳穿了它。` },
+        { t: discoverTime, d: `${witness.name}发现尸体。所有人被留在${lib.place}，直到天亮。` }
+      ];
+
+      const titles = ["南瓜灯下的亡者", "第十三位客人", "钟楼午夜", "不给糖就索命", "满月谋杀夜", "烛光晚宴谋杀案"];
+      return {
+        code, prompt, lib, victim, chars, killerIdx, motive, weapon, crimeRoom, crimeTime,
+        clues: shuffledClues, acts, timeline,
+        title: rng.pick(titles),
+        prologue: [
+          `${prompt ? "「" + prompt + "」" : ""}万圣节，${lib.place}。南瓜灯在雾里睁着眼睛，乌鸦落在铁栅栏上，一声不吭。`,
+          `今晚，${victim.role}${victim.name}邀请了 ${nChars} 位客人共度长夜。酒过三巡，灯影摇晃——${discoverTime}，${victim.name}被发现死在${crimeRoom}，死因是${weapon.method}。`,
+          `大门已经落锁。在天亮之前，凶手就在这 ${nChars} 个人中间。是你，来翻开牌阵，点亮故事板，说出那个名字。`
+        ]
+      };
+    }
+
+    /* =============== 状态 =============== */
+    let G = null;            // 当前这一局
+    let myCharId = null;     // 抽到的角色
+    let flipped = new Set(); // 已翻开的线索
+    let selectedSuspect = null;
+    let attempts = 0;
+    let solved = false;
+    let revealed = false;
+    let selScene = 0;
+
+    function resetPlayState() {
+      myCharId = null; flipped = new Set(); selectedSuspect = null;
+      attempts = 0; solved = false; revealed = false; selScene = 0;
+      $("notes").value = ""; $("verdict").className = "verdict"; $("verdict").innerHTML = "";
+      $("attemptInfo").textContent = "";
+    }
+
+    /* =============== 渲染 =============== */
+    const SKULL_SVG = '<svg class="skull" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M24 4C14 4 8 12 8 21c0 6 3 9 5 11v6h22v-6c2-2 5-5 5-11 0-9-6-17-16-17Z"/><circle cx="17" cy="22" r="3.4" fill="currentColor" stroke="none"/><circle cx="31" cy="22" r="3.4" fill="currentColor" stroke="none"/><path d="M24 27v4M19 38v4M24 38v4M29 38v4"/></svg>';
+    const MOON_SVG = '<svg class="moon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M32 5a19 19 0 1 0 11 26A15.5 15.5 0 0 1 32 5Z" fill="currentColor" fill-opacity=".25"/><path d="M38 8l1.2 3L42 12l-2.8 1L38 16l-1.2-3L34 12l2.8-1L38 8Z" fill="currentColor" stroke="none"/></svg>';
+
+    function renderGame() {
+      $("game").classList.remove("hidden");
+      $("caseTitle").textContent = "《" + G.title + "》";
+      $("caseMeta").textContent = `${G.lib.settingName} · ${G.lib.place} · ${G.chars.length} 名嫌疑人 · 邀请码 ${G.code}`;
+      $("prologue").innerHTML = G.prologue.map((p) => `<p>${esc(p)}</p>`).join("");
+
+      /* 死者横幅 */
+      $("victimBanner").innerHTML = `${SKULL_SVG}<div><h3>死者：${esc(G.victim.name)} · ${esc(G.victim.role)}</h3><p>发现地点：${esc(G.crimeRoom)} · 死亡时间约 ${esc(G.crimeTime)} · 死因：${esc(G.weapon.method)}。凶手就在下面的 ${G.chars.length} 人之中。</p></div>`;
+
+      renderChars();
+      renderSpread();
+      renderSuspects();
+      renderCaption();
+      drawBoard();
+      renderTruthLock();
+      renderShare();
+      $("secChars").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderChars() {
+      $("chars").innerHTML = G.chars.map((c) => `
+        <article class="char ${myCharId === c.id ? "mine" : ""}" data-char="${c.id}">
+          <div class="char-top">
+            <div class="avatar" style="background:${c.color}">${esc(c.name[0])}</div>
+            <div>
+              <h3>${esc(c.name)}${myCharId === c.id ? ' <span style="color:var(--pumpkin-hi); font-size:.8rem;">（你）</span>' : ""}</h3>
+              <div class="role">${esc(c.role)}</div>
+              <div class="rel">${esc(c.rel)}</div>
+            </div>
+          </div>
+          <dl>
+            <div><dt>随身物品</dt><dd>${esc(c.item.name)}</dd></div>
+            <div><dt>小习惯</dt><dd>${esc(c.habit)}</dd></div>
+            <div><dt>公开说法</dt><dd>${esc(c.alibi)}</dd></div>
+            <div><dt>表面动机</dt><dd>${esc(c.motive.text)}</dd></div>
+          </dl>
+          <div class="secret-box" id="secret-${c.id}">
+            <div class="s-label">我 的 剧 本 · 只 许 本 人 看</div>
+            <p style="margin:6px 0;">${esc(c.secret)}</p>
+            <p class="task" style="margin:0;">你的任务：${esc(c.task)}</p>
+          </div>
+          <div class="char-actions">
+            <button class="btn btn-small" type="button" data-secret="${c.id}">查看我的剧本</button>
+          </div>
+        </article>`).join("");
+      document.querySelectorAll("[data-secret]").forEach((b) => b.addEventListener("click", () => {
+        const id = +b.getAttribute("data-secret");
+        const box = $("secret-" + id);
+        const open = box.classList.toggle("open");
+        b.textContent = open ? "收起剧本" : "查看我的剧本";
+      }));
+    }
+
+    function renderSpread() {
+      $("spread").innerHTML = G.clues.map((c, i) => `
+        <button class="tcard ${flipped.has(i) ? "flipped" : ""}" type="button" data-clue="${i}" aria-label="翻开线索牌：${esc(c.pos)}">
+          <div class="tcard-inner">
+            <div class="tface tback">${MOON_SVG}<div class="pos">${esc(c.pos)}之位</div></div>
+            <div class="tface tfront">
+              <div class="arcana"><span>${esc(c.arcana)}</span><span class="no">${esc(c.arcanaNo)}</span></div>
+              <h4>${esc(c.title)}</h4>
+              <p>${esc(c.text)}</p>
+              <span class="tag ${c.key ? "key" : ""}">${c.key ? "关键线索" : "普通线索"}</span>
+            </div>
+          </div>
+        </button>`).join("");
+      document.querySelectorAll("[data-clue]").forEach((el) => el.addEventListener("click", () => {
+        const i = +el.getAttribute("data-clue");
+        if (!flipped.has(i)) { flipped.add(i); el.classList.add("flipped"); updateClueProgress(); }
+        else { el.classList.toggle("flipped"); }
+      }));
+      updateClueProgress();
+    }
+    function updateClueProgress() {
+      const keyTotal = G.clues.filter((c) => c.key).length;
+      const keyGot = G.clues.filter((c, i) => c.key && flipped.has(i)).length;
+      $("clueProgress").innerHTML = `已翻开 <b>${flipped.size} / ${G.clues.length}</b> 张牌 · 关键线索 <b>${keyGot} / ${keyTotal}</b>。三条关键线索合在一起，能锁定唯一的人。`;
+    }
+
+    function renderSuspects() {
+      $("suspects").innerHTML = G.chars.map((c) => `
+        <button class="suspect-btn ${selectedSuspect === c.id ? "sel" : ""}" type="button" data-suspect="${c.id}">
+          <span class="dot" style="background:${c.color}"></span>${esc(c.name)}<small>${esc(c.role)}</small>
+        </button>`).join("");
+      document.querySelectorAll("[data-suspect]").forEach((b) => b.addEventListener("click", () => {
+        selectedSuspect = +b.getAttribute("data-suspect");
+        document.querySelectorAll("[data-suspect]").forEach((x) => x.classList.toggle("sel", +x.getAttribute("data-suspect") === selectedSuspect));
+      }));
+    }
+
+    function renderCaption() {
+      const a = G.acts[selScene];
+      $("sceneCaption").innerHTML = `<h3>${esc(a.title)}<span class="time">${esc(a.time)}</span></h3><p>${esc(a.text)}</p>`;
+    }
+
+    function renderTruthLock() {
+      $("truthLocked").classList.toggle("hidden", solved || revealed);
+      $("truthBody").classList.toggle("open", solved || revealed);
+      if (solved || revealed) renderTruth();
+    }
+
+    function renderTruth() {
+      const k = G.chars[G.killerIdx];
+      const keyTotal = G.clues.filter((c) => c.key).length;
+      const keyGot = G.clues.filter((c, i) => c.key && flipped.has(i)).length;
+      let grade = null, gradeText = "";
+      if (solved) {
+        if (attempts <= 1 && keyGot >= keyTotal) { grade = "S"; gradeText = "满月侦探——一次指认，证据齐全，无懈可击。"; }
+        else if (attempts <= 1) { grade = "A"; gradeText = "烛光侦探——直觉与证据并重，一击命中。"; }
+        else if (attempts === 2) { grade = "B"; gradeText = "南瓜侦探——虽然绕了点路，但真相还是被你抓住了。"; }
+        else { grade = "C"; gradeText = "乌鸦侦探——排除了所有错误答案，也是一种本事。"; }
+      }
+      $("truthBody").innerHTML = `
+        <div class="truth-hero">
+          <h3>凶手是——<span class="who">${esc(k.name)}</span>（${esc(k.role)}）</h3>
+          <p><b style="color:var(--ink)">动机：${esc(G.motive.text)}。</b>${esc(G.motive.detail)}</p>
+          <p>${esc(G.crimeTime)}，在${esc(G.crimeRoom)}，${esc(k.name)}用${esc(G.weapon.name)}行凶——${esc(G.weapon.method)}。慌乱之中，${esc(k.item.name)}从口袋里滑落，留在了尸体旁。</p>
+        </div>
+        <ol class="timeline">
+          ${G.timeline.map((t) => `<li><div class="t">${esc(t.t)}</div><div class="d">${esc(t.d)}</div></li>`).join("")}
+        </ol>
+        <h3 style="font-family:var(--serif); margin:22px 0 0;">三条关键线索，如何锁定凶手</h3>
+        <ul class="evidence-list">
+          ${G.clues.filter((c) => c.key).map((c) => `<li><b>${esc(c.title)}：</b>${esc(c.text)}</li>`).join("")}
+        </ul>
+        ${grade ? `<div class="rating"><div class="grade">${grade}</div><p>${gradeText}</p></div>` : `<p style="color:var(--muted); text-align:center; margin-top:18px;">本局由主持人直接揭晓，不计评级。</p>`}
+        <div style="text-align:center; margin-top:20px;"><button class="btn" type="button" id="truthAgain">换一句话，再开一局</button></div>`;
+      $("truthAgain").addEventListener("click", backToTop);
+    }
+
+    function renderShare() {
+      $("shareCode").textContent = G.code;
+      drawQR("JUBENSHA:" + G.code);
+    }
+    function drawQR(text) {
+      const cv = $("qrCanvas"), ctx = cv.getContext("2d");
+      ctx.fillStyle = "#f3ecd9"; ctx.fillRect(0, 0, cv.width, cv.height);
+      try {
+        const qr = qrcode(0, "M");
+        qr.addData(text); qr.make();
+        const n = qr.getModuleCount(), size = cv.width, cell = size / n;
+        ctx.fillStyle = "#171126";
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(Math.floor(c * cell), Math.floor(r * cell), Math.ceil(cell), Math.ceil(cell));
+      } catch (e) {
+        ctx.fillStyle = "#171126"; ctx.font = "bold 26px serif"; ctx.textAlign = "center";
+        ctx.fillText(G.code, size / 2, size / 2 + 8);
+      }
+    }
+
+    /* =============== 故事板画布 =============== */
+    function drawIcon(ctx, type, cx, cy, s, col) {
+      ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      if (type === "moon") { ctx.beginPath(); ctx.arc(2, 0, s * .62, Math.PI * .35, Math.PI * 1.65); ctx.arc(s * .34, -s * .1, s * .5, Math.PI * 1.5, Math.PI * .5, true); ctx.closePath(); ctx.globalAlpha = .9; ctx.fill(); }
+      else if (type === "castle") { ctx.strokeRect(-s * .5, -s * .05, s * .34, s * .55); ctx.strokeRect(-s * .02, -s * .3, s * .3, s * .8); ctx.strokeRect(s * .36, -s * .05, s * .3, s * .55); ctx.beginPath(); ctx.moveTo(-s * .5, -s * .05); ctx.lineTo(-s * .33, -s * .34); ctx.lineTo(-s * .16, -s * .05); ctx.moveTo(-s * .02, -s * .3); ctx.lineTo(s * .13, -s * .58); ctx.lineTo(s * .28, -s * .3); ctx.moveTo(s * .36, -s * .05); ctx.lineTo(s * .51, -s * .34); ctx.lineTo(s * .66, -s * .05); ctx.stroke(); ctx.beginPath(); ctx.arc(s * .13, s * .28, s * .1, Math.PI, 0); ctx.stroke(); }
+      else if (type === "candle") { ctx.strokeRect(-s * .09, -s * .05, s * .18, s * .55); ctx.beginPath(); ctx.moveTo(-s * .42, s * .5); ctx.lineTo(s * .42, s * .5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -s * .5); ctx.quadraticCurveTo(s * .16, -s * .2, 0, -s * .08); ctx.quadraticCurveTo(-s * .16, -s * .2, 0, -s * .5); ctx.fill(); }
+      else if (type === "key") { ctx.beginPath(); ctx.arc(-s * .28, -s * .1, s * .24, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-s * .1, s * .06); ctx.lineTo(s * .5, s * .42); ctx.moveTo(s * .3, s * .22); ctx.lineTo(s * .44, s * .08); ctx.moveTo(s * .44, s * .36); ctx.lineTo(s * .58, s * .22); ctx.stroke(); }
+      else if (type === "crow") { ctx.beginPath(); ctx.moveTo(-s * .55, s * .3); ctx.quadraticCurveTo(-s * .1, -s * .35, s * .3, -s * .3); ctx.quadraticCurveTo(s * .55, -s * .28, s * .42, -s * .05); ctx.quadraticCurveTo(s * .6, s * .25, s * .3, s * .32); ctx.quadraticCurveTo(0, s * .5, -s * .55, s * .3); ctx.fill(); ctx.beginPath(); ctx.moveTo(-s * .2, s * .42); ctx.lineTo(-s * .2, s * .58); ctx.moveTo(s * .05, s * .45); ctx.lineTo(s * .05, s * .58); ctx.moveTo(-s * .5, s * .58); ctx.lineTo(s * .3, s * .58); ctx.stroke(); }
+      else if (type === "book") { ctx.beginPath(); ctx.moveTo(0, -s * .45); ctx.quadraticCurveTo(-s * .4, -s * .6, -s * .55, -s * .5); ctx.lineTo(-s * .55, s * .5); ctx.quadraticCurveTo(-s * .4, s * .42, 0, s * .55); ctx.quadraticCurveTo(s * .4, s * .42, s * .55, s * .5); ctx.lineTo(s * .55, -s * .5); ctx.quadraticCurveTo(s * .4, -s * .6, 0, -s * .45); ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -s * .45); ctx.lineTo(0, s * .55); ctx.stroke(); }
+      else if (type === "mask") { ctx.beginPath(); ctx.moveTo(-s * .55, -s * .3); ctx.quadraticCurveTo(0, -s * .55, s * .55, -s * .3); ctx.quadraticCurveTo(s * .5, s * .35, 0, s * .55); ctx.quadraticCurveTo(-s * .5, s * .35, -s * .55, -s * .3); ctx.stroke(); ctx.beginPath(); ctx.ellipse(-s * .24, -s * .05, s * .11, s * .06, -.2, 0, Math.PI * 2); ctx.ellipse(s * .24, -s * .05, s * .11, s * .06, .2, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(-s * .2, s * .3); ctx.quadraticCurveTo(0, s * .2, s * .2, s * .3); ctx.stroke(); }
+      else if (type === "letter") { ctx.strokeRect(-s * .55, -s * .35, s * 1.1, s * .7); ctx.beginPath(); ctx.moveTo(-s * .55, -s * .35); ctx.lineTo(0, s * .08); ctx.lineTo(s * .55, -s * .35); ctx.stroke(); }
+      ctx.restore();
+    }
+    let boardCells = [];
+    function drawBoard() {
+      const cv = $("board"); if (!cv || !G) return;
+      const W = cv.clientWidth || 1040;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cols = W < 560 ? 2 : 3;
+      const rows = Math.ceil(G.acts.length / cols);
+      const gap = 14, pad = 6;
+      const cellW = (W - pad * 2 - gap * (cols - 1)) / cols;
+      const cellH = 168;
+      const H = pad * 2 + rows * cellH + (rows - 1) * gap;
+      cv.width = W * dpr; cv.height = H * dpr;
+      cv.style.height = H + "px";
+      const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+      boardCells = [];
+      G.acts.forEach((a, i) => {
+        const cx = pad + (i % cols) * (cellW + gap);
+        const cy = pad + Math.floor(i / cols) * (cellH + gap);
+        boardCells.push({ x: cx, y: cy, w: cellW, h: cellH, i });
+        const sel = i === selScene;
+        ctx.fillStyle = sel ? "#2a1f42" : "#171126";
+        ctx.strokeStyle = sel ? "#e07b24" : "#3a2f56"; ctx.lineWidth = sel ? 2.4 : 1.2;
+        ctx.beginPath(); ctx.roundRect(cx, cy, cellW, cellH, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(224,123,36,.16)";
+        ctx.beginPath(); ctx.roundRect(cx, cy, cellW, 44, 9); ctx.fill();
+        ctx.fillStyle = "#0a0810"; ctx.fillRect(cx, cy + 36, cellW, 8);
+        ctx.fillStyle = "#f0b269"; ctx.font = "700 12px 'Noto Sans SC', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("SCENE " + (i + 1), cx + 12, cy + 20);
+        ctx.fillStyle = "#b3a78f"; ctx.textAlign = "right"; ctx.font = "500 12px 'Noto Sans SC', sans-serif";
+        ctx.fillText(a.time, cx + cellW - 12, cy + 20);
+        drawIcon(ctx, a.icon, cx + cellW / 2, cy + 88, 54, sel ? "#f59d3f" : "#c9a84c");
+        ctx.fillStyle = sel ? "#f5ead2" : "#d9cfb8"; ctx.textAlign = "center";
+        ctx.font = "700 14.5px 'Noto Serif SC', serif";
+        const t = a.title.replace(/^第.幕 · /, "");
+        ctx.fillText(t, cx + cellW / 2, cy + cellH - 16);
+      });
+    }
+    $("board").addEventListener("click", (e) => {
+      const cv = $("board"), rect = cv.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const cell = boardCells.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
+      if (cell) { selScene = cell.i; drawBoard(); renderCaption(); }
+    });
+    let resizeTimer = null;
+    window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (G) drawBoard(); }, 160); });
+
+    /* =============== 交互 =============== */
+    function startGame(code, prompt) {
+      G = generateGame(code, prompt || "");
+      resetPlayState();
+      try { history.replaceState(null, "", "#g=" + code); } catch (e) {}
+      renderGame();
+    }
+    function newCode(sceneIdx, roomIdx) {
+      const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      let s = "";
+      const buf = new Uint32Array(4);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf); else for (let i = 0; i < 4; i++) buf[i] = Math.floor(Math.random() * 1e9);
+      for (let i = 0; i < 4; i++) s += chars[buf[i] % chars.length];
+      return s + String(sceneIdx) + String(roomIdx);
+    }
+    function backToTop() {
+      $("game").classList.add("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      $("promptInput").focus();
+    }
+
+    $("genBtn").addEventListener("click", () => {
+      const prompt = $("promptInput").value.trim();
+      const sIdx = sceneIdxForPrompt(prompt);
+      const rooms = SCENES_LIB[sIdx].rooms;
+      let rIdx = rooms.findIndex((r) => prompt.includes(r));
+      if (rIdx < 0) rIdx = Math.floor(Math.random() * rooms.length);
+      startGame(newCode(sIdx, rIdx), prompt);
+      toast("新的一局已经生成——把邀请码发给朋友吧");
+    });
+    $("promptInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("genBtn").click(); });
+    $("joinBtn").addEventListener("click", () => {
+      const code = $("joinInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (code.length < 4) { toast("邀请码不对，再检查一下"); return; }
+      startGame(code, "");
+      toast("已进入邀请码 " + code + " 的那一局");
+    });
+    $("joinInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("joinBtn").click(); });
+
+    $("chips").innerHTML = EXAMPLES.map((t) => `<button class="chip" type="button">${esc(t)}</button>`).join("");
+    document.querySelectorAll(".chip").forEach((ch) => ch.addEventListener("click", () => { $("promptInput").value = ch.textContent; $("promptInput").focus(); }));
+
+    $("drawBtn").addEventListener("click", () => {
+      if (!G) return;
+      myCharId = Math.floor(Math.random() * G.chars.length);
+      const me = G.chars[myCharId];
+      $("drawInfo").innerHTML = `你抽到的是 <b style="color:var(--pumpkin-hi)">${esc(me.name)}</b>（${esc(me.role)}）。点开卡片上的「查看我的剧本」，独自看完你的秘密。`;
+      renderChars();
+      const el = document.querySelector(`[data-char="${myCharId}"]`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    $("accuseBtn").addEventListener("click", () => {
+      if (!G || solved) return;
+      const v = $("verdict");
+      if (selectedSuspect === null) {
+        v.className = "verdict show wrong"; v.textContent = "先在左边选出你怀疑的人，再当众指认。";
+        return;
+      }
+      attempts++;
+      const picked = G.chars[selectedSuspect];
+      if (selectedSuspect === G.killerIdx) {
+        solved = true;
+        v.className = "verdict show right";
+        v.innerHTML = `<b>指认成功。</b>${esc(picked.name)}的脸色在一瞬间白了——${esc(G.weapon.name)}上的痕迹、地毯上的${esc(picked.item.trait)}、对不上的时间，三条线在他身上收拢。真相已经揭晓，往下看完整复盘。`;
+        renderTruthLock();
+        $("secTruth").scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        v.className = "verdict show wrong";
+        v.innerHTML = `<b>不是${esc(picked.name)}。</b>人群里有人轻轻呼出一口气——真正的凶手还站在烛光里。你可以继续翻牌找线索，再改口指认（已指认 ${attempts} 次）。`;
+        $("attemptInfo").textContent = `已指认 ${attempts} 次`;
+      }
+    });
+
+    $("revealBtn").addEventListener("click", () => {
+      revealed = true; renderTruthLock();
+      $("truthBody").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    $("copyBtn").addEventListener("click", async () => {
+      const text = G.code;
+      try { await navigator.clipboard.writeText(text); toast("邀请码已复制：" + text); }
+      catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); toast("邀请码已复制：" + text); } catch (e2) { toast("复制失败，手动记下邀请码：" + text); }
+        ta.remove();
+      }
+    });
+    $("againBtn").addEventListener("click", backToTop);
+
+    /* 从链接 #g=CODE 直接进入同一局 */
+    (function initFromHash() {
+      const m = (location.hash || "").match(/g=([A-Za-z0-9]{4,10})/);
+      if (m) { startGame(m[1].toUpperCase(), ""); toast("已通过链接进入这一局，邀请码 " + m[1].toUpperCase()); }
+    })();
+    </script>
+  </body>
+</html>
