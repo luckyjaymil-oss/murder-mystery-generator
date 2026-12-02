@@ -1,4 +1,4 @@
-# 剧本杀生成器 · 万圣夜谋杀谜案 (Murder-Mystery Generator)
+# Murder-Mystery Generator (剧本杀生成器 · 万圣夜谋杀谜案)
 
 > Type one sentence, get a full playable murder mystery — characters, murderer, tarot clues and a six-act storyboard; friends join by code or QR.
 
@@ -7,37 +7,38 @@ A Halloween murder-mystery game generator built in Kiro (Frankenstein). Type one
 - **Built with:** Kiro, HTML/CSS/JS
 - **Category:** Frankenstein (Kiroween 2026)
 
-## 玩法
+## How to play
 
-1. 输入一句话（例如“万圣夜，古堡里死了一位魔术师”），点生成。
-2. 得到一整局游戏：5–6 个角色（含凶手与各自的动机、秘密剧本）、10 张塔罗牌线索（其中 3 条关键线索可唯一锁定凶手）、六幕故事板。
-3. 和朋友一起推理：每局生成一个 6 位邀请码和二维码，朋友输码或扫码即可加入同一局。
-4. 公开指认凶手后，真相时间线复盘会还原整个案件，并给出侦探评分。
+1. Type one sentence (e.g. “On Halloween night, a magician died in the castle”) and click Generate.
+2. You get a full game: 5–6 characters (including the murderer, each with a motive and a secret script), 10 tarot clue cards (3 key clues uniquely identify the murderer), and a six-act storyboard.
+3. Play with friends: every game issues a 6-digit invite code and a QR code. Friends type the code or scan it to join the same game.
+4. Accuse the murderer in public. The truth timeline then replays the whole case and gives you a detective rating.
 
-## 本地运行
+## Run locally
 
-静态单页应用，无需构建、无需后端：
+Static single-page app — no build step, no backend:
 
 ```bash
-# 直接用浏览器打开 index.html 即可，或起一个本地服务：
+# Open index.html directly in a browser, or serve it locally:
 python3 -m http.server 8000
-# 然后访问 http://localhost:8000
+# Then visit http://localhost:8000
 ```
 
-## 目录结构
+## Project structure
 
 ```
 .
-├── index.html                  # 游戏本体（静态单页）
+├── index.html                  # The game (static single page)
 ├── assets/
-│   └── mansion.webp            # 古堡主视觉
+│   └── mansion.webp            # Haunted-mansion hero image
 ├── .kiro/
-│   ├── steering/product.md     # 产品说明（Kiro steering）
-│   └── specs/murder-mystery-generator/requirements.md  # 需求规格
+│   ├── steering/product.md     # Product notes (Kiro steering)
+│   └── specs/murder-mystery-generator/requirements.md  # Requirements spec
 └── README.md
 ```
 
-## 说明
+## Notes
 
-- 本项目为 Kiroween 2026 参赛作品，使用 Kiro 开发。
-- 生成内容由确定性算法驱动：同一邀请码对应同一局游戏，方便朋友复现与对局。
+- Kiroween 2026 entry, built with Kiro.
+- Generation is deterministic: the same invite code always reproduces the same game, so friends can replay and compare.
+- The game itself is in Chinese; the demo video includes English subtitles.
