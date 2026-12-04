@@ -154,7 +154,7 @@
 
       /* ---------- Tarot spread ---------- */
       .spread { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 14px; }
-      .tcard { perspective: 900px; height: 248px; cursor: pointer; background: none; border: none; padding: 0; width: 100%; text-align: left; font-family: inherit; }
+      .tcard { perspective: 900px; height: 272px; cursor: pointer; background: none; border: none; padding: 0; width: 100%; text-align: left; font-family: inherit; }
       .tcard-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.2,.7,.3,1); }
       .tcard.flipped .tcard-inner { transform: rotateY(180deg); }
       .tface {
@@ -174,7 +174,7 @@
       .tfront .arcana { font-family: var(--serif); color: var(--gold); font-weight: 700; font-size: .95rem; display: flex; justify-content: space-between; align-items: baseline; }
       .tfront .arcana .no { color: var(--muted); font-size: .78rem; font-family: var(--sans); }
       .tfront h4 { margin: 7px 0 5px; font-family: var(--serif); font-size: 1rem; line-height: 1.4; }
-      .tfront p { margin: 0; font-size: .83rem; line-height: 1.6; color: var(--ink-dim); overflow: hidden; }
+      .tfront p { margin: 0; font-size: .83rem; line-height: 1.55; color: var(--ink-dim); overflow: hidden; }
       .tfront .tag { margin-top: auto; font-size: .72rem; letter-spacing: .1em; padding: 3px 8px; border-radius: 999px; align-self: flex-start; border: 1px solid var(--line); color: var(--muted); }
       .tfront .tag.key { border-color: rgba(224,123,36,.7); color: var(--pumpkin-hi); }
       .clue-progress { color: var(--ink-dim); font-size: .92rem; margin-top: 14px; }
@@ -242,7 +242,8 @@
       footer { margin-top: 60px; text-align: center; color: var(--muted); font-size: .84rem; }
       .hidden { display: none !important; }
       @media (max-width: 560px) {
-        .tcard { height: 232px; }
+        .tcard { height: 288px; }
+        .tfront p { font-size: .8rem; }
         .spread { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
         .gen { padding: 18px 16px 14px; }
       }
@@ -267,7 +268,7 @@
         <div class="chips" id="chips"></div>
         <div class="join-row">
           <span>朋友给了你邀请码？</span>
-          <input type="text" id="joinInput" maxlength="10" placeholder="输入邀请码" autocomplete="off" />
+          <input type="text" id="joinInput" maxlength="24" placeholder="输入邀请码" autocomplete="off" />
           <button class="btn" id="joinBtn" type="button">加入这一局</button>
         </div>
       </div>
@@ -668,7 +669,7 @@
         clues: shuffledClues, acts, timeline,
         title: rng.pick(titles),
         prologue: [
-          `${prompt ? "「" + prompt + "」" : ""}万圣节，${lib.place}。南瓜灯在雾里睁着眼睛，乌鸦落在铁栅栏上，一声不吭。`,
+          `万圣节，${lib.place}。南瓜灯在雾里睁着眼睛，乌鸦落在铁栅栏上，一声不吭。`,
           `今晚，${victim.role}${victim.name}邀请了 ${nChars} 位客人共度长夜。酒过三巡，灯影摇晃——${discoverTime}，${victim.name}被发现死在${crimeRoom}，死因是${weapon.method}。`,
           `大门已经落锁。在天亮之前，凶手就在这 ${nChars} 个人中间。是你，来翻开牌阵，点亮故事板，说出那个名字。`
         ]
@@ -833,16 +834,16 @@
     function drawQR(text) {
       const cv = $("qrCanvas"), ctx = cv.getContext("2d");
       ctx.fillStyle = "#f3ecd9"; ctx.fillRect(0, 0, cv.width, cv.height);
-      const size = cv.width;
       try {
         const qr = qrcode(0, "M");
         qr.addData(text); qr.make();
-        const n = qr.getModuleCount(), cell = size / n;
+        const n = qr.getModuleCount(), size = cv.width, cell = size / n;
         ctx.fillStyle = "#171126";
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(Math.floor(c * cell), Math.floor(r * cell), Math.ceil(cell), Math.ceil(cell));
       } catch (e) {
+        /* 二维码库不可用时的备用：直接把邀请码写进框里（size 只在 try 内声明，这里用 cv.width） */
         ctx.fillStyle = "#171126"; ctx.font = "bold 26px serif"; ctx.textAlign = "center";
-        ctx.fillText(G.code, size / 2, size / 2 + 8);
+        ctx.fillText(G.code, cv.width / 2, cv.width / 2 + 8);
       }
     }
 
@@ -860,6 +861,11 @@
       ctx.restore();
     }
     let boardCells = [];
+    let boardW = 0, boardH = 0; // 最近一次绘制时画布的布局尺寸（CSS 像素），供点击坐标归一化
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+    }
     function drawBoard() {
       const cv = $("board"); if (!cv || !G) return;
       const W = cv.clientWidth || 1040;
@@ -872,6 +878,7 @@
       const H = pad * 2 + rows * cellH + (rows - 1) * gap;
       cv.width = W * dpr; cv.height = H * dpr;
       cv.style.height = H + "px";
+      boardW = W; boardH = H;
       const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
       boardCells = [];
       G.acts.forEach((a, i) => {
@@ -881,9 +888,9 @@
         const sel = i === selScene;
         ctx.fillStyle = sel ? "#2a1f42" : "#171126";
         ctx.strokeStyle = sel ? "#e07b24" : "#3a2f56"; ctx.lineWidth = sel ? 2.4 : 1.2;
-        ctx.beginPath(); ctx.roundRect(cx, cy, cellW, cellH, 9); ctx.fill(); ctx.stroke();
+        rr(ctx, cx, cy, cellW, cellH, 9); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "rgba(224,123,36,.16)";
-        ctx.beginPath(); ctx.roundRect(cx, cy, cellW, 44, 9); ctx.fill();
+        rr(ctx, cx, cy, cellW, 44, 9); ctx.fill();
         ctx.fillStyle = "#0a0810"; ctx.fillRect(cx, cy + 36, cellW, 8);
         ctx.fillStyle = "#f0b269"; ctx.font = "700 12px 'Noto Sans SC', sans-serif"; ctx.textAlign = "left";
         ctx.fillText("SCENE " + (i + 1), cx + 12, cy + 20);
@@ -898,7 +905,11 @@
     }
     $("board").addEventListener("click", (e) => {
       const cv = $("board"), rect = cv.getBoundingClientRect();
-      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      if (!rect.width || !rect.height || !boardW || !boardH) return;
+      /* 格子坐标记的是绘制时的布局像素；按当前显示尺寸归一化，
+         绘制后显示宽度变化（滚动条出现、宿主 iframe 尺寸变动）时也不会点偏 */
+      const x = (e.clientX - rect.left) * (boardW / rect.width);
+      const y = (e.clientY - rect.top) * (boardH / rect.height);
       const cell = boardCells.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
       if (cell) { selScene = cell.i; drawBoard(); renderCaption(); }
     });
@@ -937,7 +948,9 @@
     });
     $("promptInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("genBtn").click(); });
     $("joinBtn").addEventListener("click", () => {
-      const code = $("joinInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      let code = $("joinInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      /* 扫码得到的整串是 JUBENSHA:XXXXXX，整段粘贴进来时剥掉前缀，剩下的就是邀请码 */
+      if (code.indexOf("JUBENSHA") === 0 && code.length > 8) code = code.slice(8);
       if (code.length < 4) { toast("邀请码不对，再检查一下"); return; }
       startGame(code, "");
       toast("已进入邀请码 " + code + " 的那一局");
@@ -961,7 +974,7 @@
       if (!G || solved) return;
       const v = $("verdict");
       if (selectedSuspect === null) {
-        v.className = "verdict show wrong"; v.textContent = "先在左边选出你怀疑的人，再当众指认。";
+        v.className = "verdict show wrong"; v.textContent = "先选出你怀疑的人，再当众指认。";
         return;
       }
       attempts++;
